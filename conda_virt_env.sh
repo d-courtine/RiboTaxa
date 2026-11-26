@@ -1,22 +1,29 @@
-#!/bin/sh
+#!/usr/bin/env bash
 
 # Program configuration
 __author__='Oshma Chakoory'
 __email__='oshma.chakoory@uca.fr'
-__credits__=["Oshma"]
+__credits__=("Oshma")
 __status__='Development'
 __version__='1.5'
 
 echo ""
-echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" 
-echo "Creating virtual environment and installing RiboTaxa... " `date` 
-echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" 
+echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
+echo "Creating virtual environment and installing RiboTaxa... $(date)"
+echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
 echo ""
 
-conda env create -n RiboTaxa_py27 --file RiboTaxa_py27_requirements.yml
+# First env
+mamba env create -n RiboTaxa_py27 bbmap bcftools biopython bowtie emirge \
+    fastqc openjdk pandas perl pillow=6.2.1=py27hd70f55b_1 pysam python=2.7.15 \
+    samtools scipy sortmerna=2.1b sqlite vsearch=2.22.1
 
-conda env create -n mm --file mm.yml
+# Second env
+mamba env create -n mm --file mm.yml
+mamba install -y -c bioconda matam -n mm
 
-conda install -c bioconda matam -n mm -y
-
-conda env create -n RiboTaxa_py36 --file RiboTaxa_py36_requirements.yml
+# Third env - As Qiime 2022.11 had import issues during activation, I switched
+# to 2026.1
+mamba env create --channel-priority flexible \
+    --name rachis-qiime2-2026.1 \
+    --file https://raw.githubusercontent.com/qiime2/distributions/refs/heads/dev/2026.1/amplicon/released/qiime2-amplicon-ubuntu-latest-conda.yml

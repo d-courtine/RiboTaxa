@@ -1,3 +1,6 @@
+This is a fork to make the pipeline run on my working environment,
+**I will not provide support.**
+
 <img align="right" src="docs/RiboaTaxa_Icon.png" width="200" alt="RiboTaxa logo"/>
 
 # RiboTaxa v1.5
@@ -28,16 +31,21 @@ Oshma Chakoory, Sophie Comtet-Marre, Pierre Peyret, RiboTaxa: combined approache
 
 ## Contents ##
 
-* [Quick-start](#Quick-start)
-	* [Install Miniconda](#Install-Miniconda)
-	* [Updating-Miniconda](#Updating-Miniconda)
-* [Install RiboTaxa using conda](#Install-RiboTaxa-within-a-conda-environment)
-* [Indexing databases For RiboTaxa](#Indexing-databases)
-* [Running RiboTaxa](#Running-RiboTaxa-pipeline)
-    * [Singled-end dataset(s)](#Singled-end-dataset(s))
-    * [Paired-end dataset(s)](#Paired-end-dataset(s))
-* [Running RiboTaxa on test data](#Running-RiboTaxa-pipeline-on-test-data)
-* [Group multiple taxonomy files](#Group-multiple-samples-taxonomy-files-into-one)
+- [RiboTaxa v1.5](#ribotaxa-v15)
+  - [Contents](#contents)
+  - [Quick-start](#quick-start)
+    - [Install Miniconda](#install-miniconda)
+    - [Updating Miniconda](#updating-miniconda)
+    - [Install RiboTaxa within a conda environment](#install-ribotaxa-within-a-conda-environment)
+    - [Activate the conda environment](#activate-the-conda-environment)
+    - [Install usearch (if you do not have usearch in your $path)](#install-usearch-if-you-do-not-have-usearch-in-your-path)
+  - [Let the power of RiboTaxa begin...](#let-the-power-of-ribotaxa-begin)
+    - [Indexing databases](#indexing-databases)
+    - [Running RiboTaxa pipeline](#running-ribotaxa-pipeline)
+        - [Singled-end dataset(s)](#singled-end-datasets)
+        - [Paired-end dataset(s)](#paired-end-datasets)
+    - [Running RiboTaxa pipeline on test data](#running-ribotaxa-pipeline-on-test-data)
+    - [Group multiple samples taxonomy files into one](#group-multiple-samples-taxonomy-files-into-one)
 
 ## Quick-start
 
