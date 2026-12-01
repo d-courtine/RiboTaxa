@@ -184,7 +184,7 @@ cp $RiboTaxa_DIR/scripts/PostRiboTaxa.R "$RESULTS"/Taxonomy
 
 cd "$RESULTS"/Taxonomy
 
-Rscript --vanilla ./PostRiboTaxa.R "$SHORTNAME"
+Rscript ./PostRiboTaxa.R "$SHORTNAME"
 
 rm PostRiboTaxa.R
 

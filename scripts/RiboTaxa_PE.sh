@@ -177,19 +177,19 @@ fi
 
 #unzip fastq files if compressed as sortmerna takes uncompressed files only
 for IDNAME in `ls "$RESULTS"/quality_control/*"$SHORTNAME"*`; do
-	FILE=($(basename ""${IDNAME[@]}""))
-	#echo $FILE
-	if [[ ${IDNAME[@]} == *.gz* ]]; then
-		#echo "$FILE is gzipped"
-		gunzip -f $IDNAME
-#	else
-#		echo "$FILE is not gzipped"
-	fi
+    FILE=($(basename ""${IDNAME[@]}""))
+    #echo $FILE
+    if [[ ${IDNAME[@]} == *.gz* ]]; then
+        #echo "$FILE is gzipped"
+        gunzip -f $IDNAME
+#    else
+#        echo "$FILE is not gzipped"
+    fi
 done
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-#				Filtering 16S/18S reads using sortemrna
+#                Filtering 16S/18S reads using sortemrna
 #
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -206,11 +206,11 @@ mkdir -p "$RESULTS/output_sortmerna"
 SORTMERNA_DB=$(awk '/^SORTMERNA_DB/{print $3}' "${CONFIG}")
 echo "Database directory for sortmerna = $SORTMERNA_DB" | tee /dev/fd/3
 
-SMRNAME=($(ls "$SORTMERNA_DB"/*.clustered.fasta* | sed 's/.fasta//')) 
+SMRNAME=$("$SORTMERNA_DB"/*.clustered.fasta | sed 's/.fasta//')
 #echo "name = " | tee /dev/fd/3
 #printf '%s\n' "${NAME[@]}" | tee /dev/fd/3
 
-SORTME_NAME=$(basename ""${SMRNAME[@]}"")  
+SORTME_NAME=$(basename "$SMRNAME")
 
 FORWARD="$RESULTS/output_sortmerna/"$SHORTNAME"_R1_16S18Sreads.fastq"
 REVERSE="$RESULTS/output_sortmerna/"$SHORTNAME"_R2_16S18Sreads.fastq"
@@ -218,8 +218,8 @@ FORWARD1="$RESULTS/output_sortmerna/"$SHORTNAME"_R1_16S18Sreads.fastq.gz"
 REVERSE1="$RESULTS/output_sortmerna/"$SHORTNAME"_R2_16S18Sreads.fastq.gz"
 
 if [ -f "$FORWARD" ] || [ -f "$FORWARD1" ]; then
-	echo "Forward file is present."
-	echo "Reverse file is present."
+    echo "Forward file is present."
+    echo "Reverse file is present."
 
 else
     echo "Merging paired files into single files... " | tee /dev/fd/3
@@ -257,7 +257,7 @@ else
 
     reformat.sh -Xmx${RAM}g threads=$THREAD in="$RESULTS"/output_sortmerna/"$SHORTNAME"_16S18S.fastq out1="$RESULTS"/output_sortmerna/"$SHORTNAME"_R1_16S18Sreads.fastq out2="$RESULTS"/output_sortmerna/"$SHORTNAME"_R2_16S18Sreads.fastq overwrite=t
 
-    echo "Saving results..." | tee /dev/fd/3
+    echo "Saving results of SortMeRNA..." | tee /dev/fd/3
 
     rm "$RESULTS"/output_sortmerna/"$SHORTNAME"_16S18S.fastq
     rm "$RESULTS"/output_sortmerna/"$SHORTNAME"_mergedpaired.fastq
@@ -269,7 +269,7 @@ echo ">Filtering 16S/18S using sortmerna ends successfully on : $(date)" | tee /
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-#			Reconstructing 16S/18S full length sequences using EMIRGE
+#           Reconstructing 16S/18S full length sequences using EMIRGE
 #
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -286,17 +286,17 @@ mkdir -p "$RESULTS/SSU_sequences/output_emirge"
 EMIRGE_DB=$(awk '/^EMIRGE_DB/{print $3}' "${CONFIG}")
 echo "Database directory for EMIRGE = $EMIRGE_DB" | tee /dev/fd/3
 
-DBNAME=($(ls "$EMIRGE_DB"/*.fasta*)) 
+DBNAME=($(ls "$EMIRGE_DB"/*.fasta*))
 #echo "name = " | tee /dev/fd/3
 #printf '%s\n' "${DBNAME[@]}" | tee /dev/fd/3
 
-REF_NAME=$(basename ""${DBNAME[@]}"")  
+REF_NAME=$(basename ""${DBNAME[@]}"")
 
 DBNAME=($(ls "$EMIRGE_DB"/*.4.ebwt* | sed 's/.4.ebwt//')) 
 #echo "name = " | tee /dev/fd/3
 #printf '%s\n' "${DBNAME[@]}" | tee /dev/fd/3
 
-BWT_NAME=$(basename ""${DBNAME[@]}"")  
+BWT_NAME=$(basename ""${DBNAME[@]}"")
 
 MAX_LENGTH=$(awk '/^MAX_LENGTH/{print $3}' "${CONFIG}")
 IDENTITY=$(awk '/^IDENTITY/{print $3}' "${CONFIG}")
@@ -309,7 +309,7 @@ EMIRGE_FILE="$RESULTS/SSU_sequences/output_emirge/"$SHORTNAME"_renamed_16S18S_re
 
 if [ -f "$EMIRGE_FILE" ];
 then
-	echo "Emirge file : '${EMIRGE_FILE}' is present."
+    echo "Emirge file : '${EMIRGE_FILE}' is present."
 else
 
     rm -rf "$RESULTS"/SSU_sequences/output_emirge/"$SHORTNAME"_amplicon_16S18S_recons/*
@@ -365,15 +365,17 @@ else
 
     #rm -r "$RESULTS"/SSU_sequences/output_emirge/"$SHORTNAME"_amplicon_16S18S_recons
     if [ -d ""$RESULTS"/SSU_sequences/output_emirge/"$SHORTNAME"_amplicon_16S18S_recons" ]; then 
-		mv "$RESULTS"/SSU_sequences/output_emirge/"$SHORTNAME"_amplicon_16S18S_recons/"iter.$NUM_ITERATION" ""$RESULTS"/SSU_sequences/output_emirge/"$SHORTNAME"_amplicon_16S18S_recons"/"last.$NUM_ITERATION"
-		rm -rf ""$RESULTS"/SSU_sequences/output_emirge/"$SHORTNAME"_amplicon_16S18S_recons"/*iter*; 
-		mv "$RESULTS"/SSU_sequences/output_emirge/"$SHORTNAME"_amplicon_16S18S_recons/"last.$NUM_ITERATION" ""$RESULTS"/SSU_sequences/output_emirge/"$SHORTNAME"_amplicon_16S18S_recons"/"iter.$NUM_ITERATION"
+        mv "$RESULTS"/SSU_sequences/output_emirge/"$SHORTNAME"_amplicon_16S18S_recons/"iter.$NUM_ITERATION" \
+            "$RESULTS/SSU_sequences/output_emirge/"$SHORTNAME"_amplicon_16S18S_recons"/"last.$NUM_ITERATION"
+        rm -rf "$RESULTS/SSU_sequences/output_emirge/"$SHORTNAME"_amplicon_16S18S_recons"/*iter*
+        mv "$RESULTS"/SSU_sequences/output_emirge/"$SHORTNAME"_amplicon_16S18S_recons/"last.$NUM_ITERATION" \
+            "$RESULTS/SSU_sequences/output_emirge/"$SHORTNAME"_amplicon_16S18S_recons"/"iter.$NUM_ITERATION"
     fi
 fi
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-#			Reconstructing 16S/18S full length sequences using MetaRib
+#           Reconstructing 16S/18S full length sequences using MetaRib
 #
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -381,7 +383,7 @@ MetaRib_FILE="$RESULTS/SSU_sequences/output_MetaRib/MetaRib_SSU.fasta"
 
 if [ -f "$MetaRib_FILE" ];
 then
-	echo "MetaRib file : '${MetaRib_FILE}' is present."
+    echo "MetaRib file : '${MetaRib_FILE}' is present."
 else
     echo ">Running MetaRib to reconstruct 16S/18S full length sequences...$(date)" | tee /dev/fd/3
 
@@ -398,18 +400,20 @@ else
 
     #cd "$RESULTS"/output_MetaRib && zip -qrm Iteration.zip Iteration/ && cd -
 
-    if [ -d ""$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_1/emirge_amp/"iter.$NUM_ITERATION"" ]; 
-    	then 
-    		mv "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_1/emirge_amp/"iter.$NUM_ITERATION" "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_1/emirge_amp/"last.$NUM_ITERATION"
-    		rm -rf "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_1/emirge_amp/*iter*; 
-    		mv "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_1/emirge_amp/"last.$NUM_ITERATION" "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_1/emirge_amp/"iter.$NUM_ITERATION"
+    if [ -d ""$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_1/emirge_amp/"iter.$NUM_ITERATION"" ];then
+        mv "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_1/emirge_amp/"iter.$NUM_ITERATION" \
+            "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_1/emirge_amp/"last.$NUM_ITERATION"
+        rm -rf "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_1/emirge_amp/*iter*
+        mv "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_1/emirge_amp/"last.$NUM_ITERATION" \
+            "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_1/emirge_amp/"iter.$NUM_ITERATION"
     fi
 
-    if [ -d "$RESULTS/SSU_sequences/output_MetaRib/Iteration/iter_2_L/emirge_amp/"iter.$NUM_ITERATION"" ]; 
-    	then 
-    		mv "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_2_L/emirge_amp/"iter.$NUM_ITERATION" "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_2_L/emirge_amp/"last.$NUM_ITERATION"
-    		rm -rf "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_2_L/emirge_amp/*iter*; 
-    		mv "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_2_L/emirge_amp/"last.$NUM_ITERATION" "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_2_L/emirge_amp/"iter.$NUM_ITERATION"
+    if [ -d "$RESULTS/SSU_sequences/output_MetaRib/Iteration/iter_2_L/emirge_amp/"iter.$NUM_ITERATION"" ];then
+        mv "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_2_L/emirge_amp/"iter.$NUM_ITERATION" \
+            "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_2_L/emirge_amp/"last.$NUM_ITERATION"
+        rm -rf "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_2_L/emirge_amp/*iter*
+        mv "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_2_L/emirge_amp/"last.$NUM_ITERATION" \
+            "$RESULTS"/SSU_sequences/output_MetaRib/Iteration/iter_2_L/emirge_amp/"iter.$NUM_ITERATION"
     fi
 
     #if [ -d "$RESULTS/output_MetaRib/Iteration/iter_1/emirge_amp/" ]; then rm -Rf $RESULTS/output_MetaRib/Iteration/iter_1/emirge_amp/!("initial_mapping"|"iter.$NUM_ITERATION"); fi
@@ -460,7 +464,7 @@ echo ">Reconstructing 16S/18S sequences ends successfully on : $(date)" | tee /d
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-#			Abundance calculation
+#            Abundance calculation
 #
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -474,7 +478,7 @@ ABUNDANCE_FILE=""$RESULTS"/SSU_sequences/"$SHORTNAME"_Abundance.tsv"
 
 if [ -f "$ABUNDANCE_FILE" ];
 then
-	echo "Abundance file : '${ABUNDANCE_FILE}' is present."
+    echo "Abundance file : '${ABUNDANCE_FILE}' is present."
 
 else
 
@@ -484,43 +488,43 @@ else
 
     echo "command line :" | tee /dev/fd/3
     echo "bbmap.sh -Xmx${RAM}g in1=$RESULTS/quality_control/"$SHORTNAME"_1_trimmed.fastq \
-    	in2=$RESULTS/quality_control/"$SHORTNAME"_2_trimmed.fastq \
-    	ref="$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_SSU_sequences.fasta \
-    	path=$RESULTS/SSU_sequences/ \
-    	covstats=$RESULTS/SSU_sequences/"$SHORTNAME"_covstats.txt \
-    	threads=$THREAD \
-    	scafstats=$RESULTS/SSU_sequences/"$SHORTNAME"_scafstats.txt " | tee /dev/fd/3
+        in2=$RESULTS/quality_control/"$SHORTNAME"_2_trimmed.fastq \
+        ref="$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_SSU_sequences.fasta \
+        path=$RESULTS/SSU_sequences/ \
+        covstats=$RESULTS/SSU_sequences/"$SHORTNAME"_covstats.txt \
+        threads=$THREAD \
+        scafstats=$RESULTS/SSU_sequences/"$SHORTNAME"_scafstats.txt " | tee /dev/fd/3
 
     bbmap.sh -Xmx${RAM}g in1="$RESULTS"/quality_control/"$SHORTNAME"_1_trimmed.fastq \
-    	in2="$RESULTS"/quality_control/"$SHORTNAME"_2_trimmed.fastq \
-    	ref="$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_SSU_sequences.fasta \
-    	path="$RESULTS"/SSU_sequences/ \
-    	covstats="$RESULTS"/SSU_sequences/"$SHORTNAME"_covstats.txt \
-    	threads=$THREAD \
-    	scafstats="$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats.txt \
-    	32bit=t
+        in2="$RESULTS"/quality_control/"$SHORTNAME"_2_trimmed.fastq \
+        ref="$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_SSU_sequences.fasta \
+        path="$RESULTS"/SSU_sequences/ \
+        covstats="$RESULTS"/SSU_sequences/"$SHORTNAME"_covstats.txt \
+        threads=$THREAD \
+        scafstats="$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats.txt \
+        32bit=t
 
     #unzip fastq files if compressed as sortmerna takes uncompressed files only
     for IDNAME in "$RESULTS"/quality_control/*.fastq*; do
-    	FILE=($(basename ""${IDNAME[@]}""))
-    	#echo $FILE
-    	if [[ ${IDNAME[@]} != *.gz* ]]; then
-    		#echo "$FILE is gzipped"
-    		gzip -f $IDNAME
-    #	else
-    #		echo "$FILE is not gzipped"
-    	fi
+        FILE=($(basename ""${IDNAME[@]}""))
+        #echo $FILE
+        if [[ ${IDNAME[@]} != *.gz* ]]; then
+            #echo "$FILE is gzipped"
+            gzip -f $IDNAME
+    #    else
+    #        echo "$FILE is not gzipped"
+        fi
     done
 
     for IDNAME in "$RESULTS"/output_sortmerna/*.fastq*; do
-    	FILE=($(basename ""${IDNAME[@]}""))
-    	#echo $FILE
-    	if [[ ${IDNAME[@]} != *.gz* ]]; then
-    		#echo "$FILE is gzipped"
-    		gzip -f $IDNAME
-    #	else
-    #		echo "$FILE is not gzipped"
-    	fi
+        FILE=($(basename ""${IDNAME[@]}""))
+        #echo $FILE
+        if [[ ${IDNAME[@]} != *.gz* ]]; then
+            #echo "$FILE is gzipped"
+            gzip -f $IDNAME
+    #    else
+    #        echo "$FILE is not gzipped"
+        fi
     done
 
     vsearch --cluster_fast "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_SSU_sequences.fasta --centroids "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.fasta --id 0.97 --uc "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.tsv
@@ -577,10 +581,10 @@ else
     rm -rf "$RESULTS"/SSU_sequences/ref
 
     #bbmap.sh -Xmx3g in1="$RESULTS"/quality_control/"$SHORTNAME"_1_trimmed.fastq \
-    #	in2="$RESULTS"/quality_control/"$SHORTNAME"_2_trimmed.fastq \
-    #	ref="$RESULTS"/SSU_sequences/"$SHORTNAME"_SSU_sequences.fasta \
-    #	scafstats="$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats.txt \
-    #	covstats="$RESULTS"/SSU_sequences/"$SHORTNAME"_covstats.txt
+    #    in2="$RESULTS"/quality_control/"$SHORTNAME"_2_trimmed.fastq \
+    #    ref="$RESULTS"/SSU_sequences/"$SHORTNAME"_SSU_sequences.fasta \
+    #    scafstats="$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats.txt \
+    #    covstats="$RESULTS"/SSU_sequences/"$SHORTNAME"_covstats.txt
 
 
     #cat "$RESULTS"/SSU_sequences/all_scafstats.txt | sed 1d | tr ',' \\t | awk '{ print $1,$8 }' | sort -k1 -k2 | awk '!($2==0){print}' | awk '{print $1}' > "$RESULTS"/SSU_sequences/id_file.txt
