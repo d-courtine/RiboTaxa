@@ -56,7 +56,7 @@ RESULTS="$OUTPUT/$SHORTNAME"
 TMPDIR="$RESULTS/data"
 mkdir -p "$RESULTS/Taxonomy" $TMPDIR
 
-# THREAD=$(awk '/^THREAD/{print $3}' "${CONFIG}")
+THREAD=$(awk '/^THREAD/{print $3}' "${CONFIG}")
 #echo "Number of threads used = $THREAD" | tee /dev/fd/3
 
 CONFIDENCE=$(awk '/^CONFIDENCE/{print $3}' "${CONFIG}")
@@ -90,7 +90,7 @@ else
   --i-classifier $SKLEARN_DB \
   --i-reads $RESULTS/Taxonomy/"$SHORTNAME"_SSU_sequences_qiime2.qza  \
   --o-classification $RESULTS/Taxonomy/"$SHORTNAME"_renamed_16S18S_recons_qiime2_taxonomy \
-  --p-n-jobs 1 \
+  --p-n-jobs $THREAD \
   --p-confidence $CONFIDENCE \
   --p-reads-per-batch $BATCH \
   --verbose \
@@ -100,7 +100,7 @@ else
         --i-classifier $SKLEARN_DB \
         --i-reads "$RESULTS"/Taxonomy/"$SHORTNAME"_SSU_sequences_qiime2.qza \
         --o-classification "$RESULTS"/Taxonomy/"$SHORTNAME"_renamed_16S18S_recons_qiime2_taxonomy \
-        --p-n-jobs 1 \
+        --p-n-jobs $THREAD \
         --p-confidence $CONFIDENCE \
         --p-reads-per-batch $BATCH \
         --verbose \
