@@ -13,7 +13,7 @@ set -e
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-#		Taxonomic classification using sklearn classifier of QIIME2020.8
+#       Taxonomic classification using sklearn classifier of QIIME
 #
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -22,9 +22,9 @@ conda activate rachis-qiime2-2026.1
 #echo "Qiime2 virtual environment has been activated successfully..." | tee /dev/fd/3
 
 echo ""
-echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" | tee /dev/fd/3
-echo ">Taxonomic classification using sklearn classifier of QIIME2020.8 ..." $(date) | tee /dev/fd/3
-echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" | tee /dev/fd/3
+echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" | tee /dev/fd/3
+echo ">Taxonomic classification using sklearn classifier of QIIME ... $(date)" | tee /dev/fd/3
+echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" | tee /dev/fd/3
 echo ""
 
 #echo "Set up directories ..." | tee /dev/fd/3
@@ -53,13 +53,10 @@ OUTPUT=$(awk '/^OUTPUT/{print $3}' "${CONFIG}")
 #mkdir -p "$OUTPUT/Taxonomy"
 
 RESULTS="$OUTPUT/$SHORTNAME"
-mkdir -p $RESULTS
-mkdir -p "$RESULTS/Taxonomy"
+TMPDIR="$RESULTS/data"
+mkdir -p "$RESULTS/Taxonomy" $TMPDIR
 
-mkdir -p "$RESULTS/data"
-export TMPDIR="$RESULTS/data"
-
-THREAD=$(awk '/^THREAD/{print $3}' "${CONFIG}")
+# THREAD=$(awk '/^THREAD/{print $3}' "${CONFIG}")
 #echo "Number of threads used = $THREAD" | tee /dev/fd/3
 
 CONFIDENCE=$(awk '/^CONFIDENCE/{print $3}' "${CONFIG}")
@@ -187,11 +184,12 @@ cp $RiboTaxa_DIR/scripts/PostRiboTaxa.R "$RESULTS"/Taxonomy
 
 cd "$RESULTS"/Taxonomy
 
-./PostRiboTaxa.R "$SHORTNAME"
+Rscript --vanilla ./PostRiboTaxa.R "$SHORTNAME"
 
 rm PostRiboTaxa.R
 
-echo ">Taxonomic classification using sklearn_classifer ends successfully on : "$(date) | tee /dev/fd/3
+echo ">Taxonomic classification using sklearn_classifer ends successfully on : $(date)" \
+    | tee /dev/fd/3
 
 conda deactivate
 #echo "Qiime2 virtual environment has been deactivated successfully..." | tee /dev/fd/3
