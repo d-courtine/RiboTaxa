@@ -9,9 +9,7 @@ __version__='1.5'
 
 
 # Handling errors
-#set -x # debug mode on
 set -o errexit # ensure script will stop in case of ignored error
-set -e
 
 CONFIG=$1
 

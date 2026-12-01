@@ -9,9 +9,7 @@ __version__='1.5'
 
 
 # Handling errors
-#set -x # debug mode on
 set -o errexit # ensure script will stop in case of ignored error
-set -e
 
 #activate virtual environment for RiboTaxa
 conda activate RiboTaxa_py27
@@ -206,7 +204,7 @@ mkdir -p "$RESULTS/output_sortmerna"
 SORTMERNA_DB=$(awk '/^SORTMERNA_DB/{print $3}' "${CONFIG}")
 echo "Database directory for sortmerna = $SORTMERNA_DB" | tee /dev/fd/3
 
-SMRNAME=$("$SORTMERNA_DB"/*.clustered.fasta | sed 's/.fasta//')
+SMRNAME=$(find $SORTMERNA_DB -name "*.clustered.fasta" | sed 's/.fasta//')
 #echo "name = " | tee /dev/fd/3
 #printf '%s\n' "${NAME[@]}" | tee /dev/fd/3
 

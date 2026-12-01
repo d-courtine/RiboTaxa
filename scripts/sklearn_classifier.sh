@@ -7,9 +7,7 @@ __status__='Development'
 __version__='1.4'
 
 # Handling errors
-#set -x # debug mode on
 set -o errexit # ensure script will stop in case of ignored error
-set -e
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
