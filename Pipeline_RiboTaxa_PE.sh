@@ -28,14 +28,16 @@ FORMAT=$(awk '/^FORMAT/{print $3}' "${CONFIG}")
 #echo $FORMAT
 
 for NAME in "$DATA_DIR"/*_R1."$FORMAT" ;do
-    SHORTNAME=$(basename "$NAME" | sed "s/_R1.$FORMAT//")   
+    SHORTNAME=$(basename "$NAME" | sed "s/_R1.$FORMAT//")
 
     RESULTS="$OUTPUT/$SHORTNAME"
     mkdir -p $RESULTS
 
-    # Setup logs
-    exec 3>&1 1>"$RESULTS"/RiboTaxa_"$SHORTNAME".log \
-        2>&3 2>"$RESULTS"/RiboTaxa_"$SHORTNAME".stderr
+    # Save original stdout to fd 3
+    exec 3>&1
+    # Redirect stdout and stderr to log files
+    exec 1>"$RESULTS"/RiboTaxa_"$SHORTNAME".log
+    exec 2>"$RESULTS"/RiboTaxa_"$SHORTNAME".stderr
 
     echo " "
     echo "RiboTaxa -- A complete pipeline from raw metagenomics to species-level identification" | tee /dev/fd/3
@@ -62,6 +64,9 @@ for NAME in "$DATA_DIR"/*_R1."$FORMAT" ;do
     ### Taxonomic classification of full length reconstrcuted sequences using sklearn classifier of Qiime2
 
     source "$RiboTaxa_DIR"/scripts/sklearn_classifier.sh $CONFIG $SHORTNAME
+
+    # Restore stdout and close fd 3
+    exec 1>&3 3>&-
 
 done
 
