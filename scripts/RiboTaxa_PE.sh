@@ -155,9 +155,7 @@ else
     fastqc "$RESULTS"/quality_control/"$SHORTNAME"_1_trimmed.$FORMAT  "$RESULTS"/quality_control/"$SHORTNAME"_2_trimmed.$FORMAT  -dir $RESULTS -o "$RESULTS"/quality_control/after_fastqc
 
     conda deactivate
-    conda deactivate
 
-    conda activate mm
     conda activate mm
     echo "Running multiQC..." | tee /dev/fd/3
 
@@ -166,16 +164,14 @@ else
     multiqc -f "$OUTPUT"/*/quality_control/after_fastqc/* --outdir "$OUTPUT/multiqc/after_qc"
 
     conda deactivate
-    conda deactivate
 
-    conda activate RiboTaxa_py27
     conda activate RiboTaxa_py27
     echo "Saving results for quality control..." | tee /dev/fd/3
 
-    echo ">Quality control ends successfully on : "`date` | tee /dev/fd/3
+    echo ">Quality control ends successfully on : $(date)" | tee /dev/fd/3
     
-    rm "$RESULTS"/quality_control/"$SHORTNAME"_1_noadapt.$FORMAT
-    rm "$RESULTS"/quality_control/"$SHORTNAME"_2_noadapt.$FORMAT    
+    rm "$RESULTS"/quality_control/"$SHORTNAME"_1_noadapt.$FORMAT \
+        "$RESULTS"/quality_control/"$SHORTNAME"_2_noadapt.$FORMAT
 
 fi
 
@@ -200,7 +196,7 @@ done
 #echo "Setting up directories for sortmerna..." | tee /dev/fd/3
 echo ""
 echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" | tee /dev/fd/3
-echo ">Filtering 16S/18S using sortmerna starting on : "`date` | tee /dev/fd/3
+echo ">Filtering 16S/18S using sortmerna starting on : $(date)" | tee /dev/fd/3
 echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" | tee /dev/fd/3
 echo ""
 
@@ -268,7 +264,7 @@ else
 
 fi
 
-echo ">Filtering 16S/18S using sortmerna ends successfully on : "`date` | tee /dev/fd/3
+echo ">Filtering 16S/18S using sortmerna ends successfully on : $(date)" | tee /dev/fd/3
 
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -279,7 +275,7 @@ echo ">Filtering 16S/18S using sortmerna ends successfully on : "`date` | tee /d
 
 echo "" | tee /dev/fd/3
 echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" | tee /dev/fd/3
-echo ">Reconstructing 16S18S using EMIRGE starting on : "`date` | tee /dev/fd/3
+echo ">Reconstructing 16S18S using EMIRGE starting on : $(date)" | tee /dev/fd/3
 echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" | tee /dev/fd/3
 echo "" | tee /dev/fd/3
 
@@ -337,7 +333,7 @@ else
     emirge_amplicon.py \
         -1 "$RESULTS"/output_sortmerna/"$SHORTNAME"_R1_16S18Sreads.fastq \
         -f "$EMIRGE_DB"/"$REF_NAME" \
-        -b "$EMIRGE_DB"/$BWT_NAME \
+        -b "$EMIRGE_DB"/"$BWT_NAME" \
         -l "$MAX_LENGTH" \
         -2 "$RESULTS"/output_sortmerna/"$SHORTNAME"_R2_16S18Sreads.fastq \
         -j "$IDENTITY" \

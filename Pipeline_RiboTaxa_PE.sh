@@ -27,8 +27,6 @@ RiboTaxa_DIR=$(awk '/^RiboTaxa_DIR/{print $3}' "${CONFIG}")
 FORMAT=$(awk '/^FORMAT/{print $3}' "${CONFIG}")
 #echo $FORMAT
 
-# Set the redirection before the loop
-exec 3>&1
 for NAME in "$DATA_DIR"/*_R1."$FORMAT" ;do
     SHORTNAME=$(basename "$NAME" | sed "s/_R1.$FORMAT//")   
 
@@ -36,8 +34,8 @@ for NAME in "$DATA_DIR"/*_R1."$FORMAT" ;do
     mkdir -p $RESULTS
 
     # Setup logs
-    exec 1>"$RESULTS"/RiboTaxa_"$SHORTNAME".log
-    exec 2>"$RESULTS"/RiboTaxa_"$SHORTNAME".stderr
+    exec 3>&1 1>"$RESULTS"/RiboTaxa_"$SHORTNAME".log \
+        2>&3 2>"$RESULTS"/RiboTaxa_"$SHORTNAME".stderr
 
     echo " "
     echo "RiboTaxa -- A complete pipeline from raw metagenomics to species-level identification" | tee /dev/fd/3
@@ -52,8 +50,6 @@ for NAME in "$DATA_DIR"/*_R1."$FORMAT" ;do
     echo ">Running RiboTaxa on $NAME" | tee /dev/fd/3
     echo "**********************************************************************" | tee /dev/fd/3
     echo "" | tee /dev/fd/3
-
-    exec 1>&3 # Reset the redirection, so next iteration is not buggy
 
     #run RiboTaxa.sh script to perform
     ### Perform a quality control on the (meta)genomics data using BBTOOLS
