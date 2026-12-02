@@ -11,9 +11,10 @@ __version__='1.5'
 # Handling errors
 set -o errexit # ensure script will stop in case of ignored error
 
-#activate virtual environment for RiboTaxa
+# Activate virtual environment for RiboTaxa
+CONDA_BASE=$($CONDA_EXE info --base)
+source $CONDA_BASE/etc/profile.d/conda.sh
 conda activate RiboTaxa_py27
-#echo "RiboTaxa virtual environment has been activated successfully..." | tee /dev/fd/3
 
 #echo "Setting up directories for quality control..." | tee /dev/fd/3
 

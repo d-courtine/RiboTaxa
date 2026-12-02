@@ -15,9 +15,10 @@ set -o errexit # ensure script will stop in case of ignored error
 #
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-#activate virtual environment for RiboTaxa
+# Activate virtual environment for RiboTaxa
+CONDA_BASE=$($CONDA_EXE info --base)
+source $CONDA_BASE/etc/profile.d/conda.sh
 conda activate rachis-qiime2-2026.1 
-#echo "Qiime2 virtual environment has been activated successfully..." | tee /dev/fd/3
 
 echo ""
 echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" | tee /dev/fd/3

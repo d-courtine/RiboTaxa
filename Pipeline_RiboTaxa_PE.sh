@@ -56,12 +56,12 @@ for NAME in "$DATA_DIR"/*_R1."$FORMAT" ;do
     ### Filter 16S/18S reads using SORTMERNA
     ### Reconstruct full length 16S/18S rRNA sequences using EMIRGE
 
-    source "$RiboTaxa_DIR"/scripts/RiboTaxa_PE.sh $CONFIG $SHORTNAME
+    bash "$RiboTaxa_DIR"/scripts/RiboTaxa_PE.sh $CONFIG $SHORTNAME
 
     #run sklearn_classfier.sh script to perform
     ### Taxonomic classification of full length reconstrcuted sequences using sklearn classifier of Qiime2
 
-    source "$RiboTaxa_DIR"/scripts/sklearn_classifier.sh $CONFIG $SHORTNAME
+    bash "$RiboTaxa_DIR"/scripts/sklearn_classifier.sh $CONFIG $SHORTNAME
 
     # Restore stdout and close fd 3
     exec 1>&3 3>&-
