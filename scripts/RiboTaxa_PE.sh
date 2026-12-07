@@ -57,21 +57,13 @@ echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" | tee /dev/fd/3
 echo "" | tee /dev/fd/3
 
 RAM=$(awk '/^RAM/{print $3}' "${CONFIG}")
-
 KTRIM=$(awk '/^ktrim/{print $3}' "${CONFIG}")
-
 KMER=$(awk '/^kmer/{print $3}' "${CONFIG}")
-
 MINLENGTH=$(awk '/^minlength/{print $3}' "${CONFIG}")
-
 TRIMQ=$(awk '/^trimq/{print $3}' "${CONFIG}")
-
 QTRIM=$(awk '/^qtrim/{print $3}' "${CONFIG}")
-
 MAXNS=$(awk '/^maxns/{print $3}' "${CONFIG}")
-
 THREAD=$(awk '/^THREAD/{print $3}' "${CONFIG}")
-#echo "Number of threads used = $THREAD" | tee /dev/fd/3
 
 FORWARD="$RESULTS/quality_control/"$SHORTNAME"_1_trimmed.fastq"
 REVERSE="$RESULTS/quality_control/"$SHORTNAME"_2_trimmed.fastq"
@@ -469,7 +461,7 @@ then
 
 else
 
-    mkdir -p ""$RESULTS"/SSU_sequences/Abundance_calc"
+    mkdir -p ""$RESULTS"/SSU_sequences/{Abundance_calc,intermediate_files}"
 
     echo ">Calculating relative abundances of reconstructed sequences..." | tee /dev/fd/3
 
@@ -498,8 +490,13 @@ else
     # Clustering at 97% id of sequences from EMIRGE and MetaRib
     vsearch --cluster_fast "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_SSU_sequences.fasta \
         --centroids "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.fasta \
-        --id 0.97 \
+        --id 0.97 --threads $THREAD \
         --uc "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.tsv
+
+    # GENERAL COMMENT : IMHO, all the steps bellow up to the moving/cleaning files
+    # would better be a Python script. Using Python dictionnaries and loop would
+    # make easier the count of reads per centroids etc. Moreover, the filenames
+    # are not easy to understand/follow.
 
     # Uppercase Centroids sequences
     awk '/^>/ {print($0)}; /^[^>]/ {print(toupper($0))}' \
@@ -543,7 +540,6 @@ else
         | awk '{ print $4,$1,$2,$3 }' \
         | tr ' ' "\t" \
         | sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_bySeq.tsv
-
 
     awk '{ print $1 }' "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_bySeq.tsv \
         | sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_id.tsv
@@ -590,19 +586,31 @@ else
     mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_covstats.txt \
         "$RESULTS"/SSU_sequences/Abundance_calc/
 
-    #cleaning
-    rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_scafstats.txt \
-        "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_clustered_SSU_sequences.tsv \
-        "$RESULTS"/SSU_sequences/"$SHORTNAME"_Cluster_refseq.tsv \
-        "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_byCluster.tsv \
-        "$RESULTS"/SSU_sequences/"$SHORTNAME"_table.tsv \
-        "$RESULTS"/SSU_sequences/"$SHORTNAME"_id.tsv \
-        "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_bySeq.tsv \
-        "$RESULTS"/SSU_sequences/"$SHORTNAME"_length_bySeq.tsv \
-        "$RESULTS"/SSU_sequences/"$SHORTNAME"_RA_length.tsv \
-        "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_SSU_sequences.fasta \
-        "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.fasta \
+    # Save intermediates files
+    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_scafstats.txt \
+        "$RESULTS"/SSU_sequences/intermediate_files
+    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_clustered_SSU_sequences.tsv \
+        "$RESULTS"/SSU_sequences/intermediate_files
+    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_Cluster_refseq.tsv \
+        "$RESULTS"/SSU_sequences/intermediate_files
+    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_byCluster.tsv \
+        "$RESULTS"/SSU_sequences/intermediate_files
+    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_table.tsv \
+        "$RESULTS"/SSU_sequences/intermediate_files
+    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_id.tsv \
+        "$RESULTS"/SSU_sequences/intermediate_files
+    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_bySeq.tsv \
+        "$RESULTS"/SSU_sequences/intermediate_files
+    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_length_bySeq.tsv \
+        "$RESULTS"/SSU_sequences/intermediate_files
+    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_RA_length.tsv \
+        "$RESULTS"/SSU_sequences/intermediate_files
+    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_SSU_sequences.fasta \
+        "$RESULTS"/SSU_sequences/intermediate_files
+    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.fasta \
+        "$RESULTS"/SSU_sequences/intermediate_files
 
+    # Clean index
     rm -rf "$RESULTS"/SSU_sequences/ref
 
     #bbmap.sh -Xmx3g in1="$RESULTS"/quality_control/"$SHORTNAME"_1_trimmed.fastq \
