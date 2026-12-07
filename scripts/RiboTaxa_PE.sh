@@ -44,12 +44,11 @@ mkdir -p $RESULTS
 FORMAT=$(awk '/^FORMAT/{print $3}' "${CONFIG}")
 
 #Set up results sub-directories
-mkdir -p "$RESULTS/quality_control"
-mkdir -p "$RESULTS/quality_control/before_fastqc"
-mkdir -p "$OUTPUT/multiqc"
-mkdir -p "$RESULTS/quality_control/after_fastqc"
-mkdir -p "$OUTPUT/multiqc/before_qc"
-mkdir -p "$OUTPUT/multiqc/after_qc"
+mkdir -p "$RESULTS/quality_control/{before,after}_fastqc"
+
+if [[ ! -d "$OUTPUT/multiqc/before_qc" ]]; then
+    mkdir -p "$OUTPUT/multiqc/{before,after}_qc"
+fi
 
 echo "" | tee /dev/fd/3
 echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" | tee /dev/fd/3
@@ -88,17 +87,17 @@ else
     echo "Run the First quality control on raw data... " | tee /dev/fd/3
 
     echo "command line :" | tee /dev/fd/3
-    echo "fastqc $DATA_DIR/"$SHORTNAME"_R1.$FORMAT  $DATA_DIR/"$SHORTNAME"_R2.$FORMAT  -dir $RESULTS -o $RESULTS/quality_control/before_fastqc" | tee /dev/fd/3
+    echo "fastqc $DATA_DIR/"$SHORTNAME"_R1.$FORMAT $DATA_DIR/"$SHORTNAME"_R2.$FORMAT  -dir $RESULTS -o $RESULTS/quality_control/before_fastqc" | tee /dev/fd/3
 
-    fastqc "$DATA_DIR"/"$SHORTNAME"_R1.$FORMAT  "$DATA_DIR"/"$SHORTNAME"_R2.$FORMAT  -dir $RESULTS -o "$RESULTS"/quality_control/before_fastqc
+    fastqc "$DATA_DIR"/"$SHORTNAME"_R1.$FORMAT "$DATA_DIR"/"$SHORTNAME"_R2.$FORMAT  -dir $RESULTS -o "$RESULTS"/quality_control/before_fastqc
 
     echo "Removing adapters from sequences..." | tee /dev/fd/3
     echo "command line :" | tee /dev/fd/3
     echo "bbduk.sh -Xmx${RAM}g \
-        in1=$DATA_DIR/"$SHORTNAME"_R1.$FORMAT  \
-        in2=$DATA_DIR/"$SHORTNAME"_R2.$FORMAT  \
-        out1=$RESULTS/quality_control/"$SHORTNAME"_1_noadapt.$FORMAT  \
-        out2=$RESULTS/quality_control/"$SHORTNAME"_2_noadapt.$FORMAT  \
+        in1=$DATA_DIR/"$SHORTNAME"_R1.$FORMAT \
+        in2=$DATA_DIR/"$SHORTNAME"_R2.$FORMAT \
+        out1=$RESULTS/quality_control/"$SHORTNAME"_1_noadapt.$FORMAT \
+        out2=$RESULTS/quality_control/"$SHORTNAME"_2_noadapt.$FORMAT \
         ref=$RiboTaxa_DIR/adapters/TruSeq3-PE.fa \
         ktrim=$KTRIM \
         threads=$THREAD \
@@ -108,10 +107,10 @@ else
         tbo" | tee /dev/fd/3
 
     bbduk.sh -Xmx${RAM}g \
-        in1="$DATA_DIR"/"$SHORTNAME"_R1.$FORMAT  \
-        in2="$DATA_DIR"/"$SHORTNAME"_R2.$FORMAT  \
-        out1="$RESULTS"/quality_control/"$SHORTNAME"_1_noadapt.$FORMAT  \
-        out2="$RESULTS"/quality_control/"$SHORTNAME"_2_noadapt.$FORMAT  \
+        in1="$DATA_DIR"/"$SHORTNAME"_R1.$FORMAT \
+        in2="$DATA_DIR"/"$SHORTNAME"_R2.$FORMAT \
+        out1="$RESULTS"/quality_control/"$SHORTNAME"_1_noadapt.$FORMAT \
+        out2="$RESULTS"/quality_control/"$SHORTNAME"_2_noadapt.$FORMAT \
         ref="$RiboTaxa_DIR"/adapters/TruSeq3-PE.fa \
         ktrim=$KTRIM \
         threads=$THREAD \
@@ -120,14 +119,13 @@ else
         tpe \
         tbo
 
-
     echo "Trimming sequences..." | tee /dev/fd/3
     echo "command line :" | tee /dev/fd/3
     echo "bbduk.sh -Xmx${RAM}g \
-        in1=$RESULTS/quality_control/"$SHORTNAME"_1_noadapt.$FORMAT  \
-        in2=$RESULTS/quality_control/"$SHORTNAME"_2_noadapt.$FORMAT  \
-        out1=$RESULTS/quality_control/"$SHORTNAME"_1_trimmed.$FORMAT  \
-        out2=$RESULTS/quality_control/"$SHORTNAME"_2_trimmed.$FORMAT  \
+        in1=$RESULTS/quality_control/"$SHORTNAME"_1_noadapt.$FORMAT \
+        in2=$RESULTS/quality_control/"$SHORTNAME"_2_noadapt.$FORMAT \
+        out1=$RESULTS/quality_control/"$SHORTNAME"_1_trimmed.$FORMAT \
+        out2=$RESULTS/quality_control/"$SHORTNAME"_2_trimmed.$FORMAT \
         minlen=$MINLENGTH \
         qtrim=$QTRIM \
         threads=$THREAD \
@@ -135,10 +133,10 @@ else
         maxns=$MAXNS" | tee /dev/fd/3
 
     bbduk.sh -Xmx${RAM}g \
-        in1="$RESULTS"/quality_control/"$SHORTNAME"_1_noadapt.$FORMAT  \
-        in2="$RESULTS"/quality_control/"$SHORTNAME"_2_noadapt.$FORMAT  \
-        out1="$RESULTS"/quality_control/"$SHORTNAME"_1_trimmed.$FORMAT  \
-        out2="$RESULTS"/quality_control/"$SHORTNAME"_2_trimmed.$FORMAT  \
+        in1="$RESULTS"/quality_control/"$SHORTNAME"_1_noadapt.$FORMAT \
+        in2="$RESULTS"/quality_control/"$SHORTNAME"_2_noadapt.$FORMAT \
+        out1="$RESULTS"/quality_control/"$SHORTNAME"_1_trimmed.$FORMAT \
+        out2="$RESULTS"/quality_control/"$SHORTNAME"_2_trimmed.$FORMAT \
         minlen=$MINLENGTH \
         qtrim=$QTRIM \
         threads=$THREAD \
@@ -149,15 +147,16 @@ else
     echo "Run the second quality control on trimmed data..." | tee /dev/fd/3
 
     echo "command line :" | tee /dev/fd/3
-    echo "fastqc $RESULTS/quality_control/"$SHORTNAME"_1_trimmed.$FORMAT  $RESULTS/quality_control/"$SHORTNAME"_2_trimmed.$FORMAT  -dir $RESULTS -o $RESULTS/quality_control/after_fastqc" | tee /dev/fd/3
+    echo "fastqc $RESULTS/quality_control/"$SHORTNAME"_1_trimmed.$FORMAT $RESULTS/quality_control/"$SHORTNAME"_2_trimmed.$FORMAT -dir $RESULTS -o $RESULTS/quality_control/after_fastqc" | tee /dev/fd/3
 
-    fastqc "$RESULTS"/quality_control/"$SHORTNAME"_1_trimmed.$FORMAT  "$RESULTS"/quality_control/"$SHORTNAME"_2_trimmed.$FORMAT  -dir $RESULTS -o "$RESULTS"/quality_control/after_fastqc
+    fastqc "$RESULTS"/quality_control/"$SHORTNAME"_1_trimmed.$FORMAT "$RESULTS"/quality_control/"$SHORTNAME"_2_trimmed.$FORMAT -dir $RESULTS -o "$RESULTS"/quality_control/after_fastqc
 
     conda deactivate
 
     conda activate mm
     echo "Running multiQC..." | tee /dev/fd/3
 
+    # The following repports are generated for ALL samples each time
     multiqc -f "$OUTPUT"/*/quality_control/before_fastqc/* --outdir "$OUTPUT/multiqc/before_qc"
 
     multiqc -f "$OUTPUT"/*/quality_control/after_fastqc/* --outdir "$OUTPUT/multiqc/after_qc"
@@ -174,17 +173,8 @@ else
 
 fi
 
-#unzip fastq files if compressed as sortmerna takes uncompressed files only
-for IDNAME in `ls "$RESULTS"/quality_control/*"$SHORTNAME"*`; do
-    FILE=($(basename ""${IDNAME[@]}""))
-    #echo $FILE
-    if [[ ${IDNAME[@]} == *.gz* ]]; then
-        #echo "$FILE is gzipped"
-        gunzip -f $IDNAME
-#    else
-#        echo "$FILE is not gzipped"
-    fi
-done
+# Unzip fastq files if compressed as sortmerna takes uncompressed files only
+gunzip "$RESULTS"/quality_control/*"$SHORTNAME"*.gz
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
@@ -228,7 +218,6 @@ else
     #bash merge-paired-reads.sh "$RESULTS"/quality_control/"$SHORTNAME"_1_trimmed.fastq "$RESULTS"/quality_control/"$SHORTNAME"_2_trimmed.fastq "$RESULTS"/output_sortmerna/"$SHORTNAME"_mergedpaired.fastq
     reformat.sh -Xmx${RAM}g threads=$THREAD in1="$RESULTS"/quality_control/"$SHORTNAME"_1_trimmed.fastq in2="$RESULTS"/quality_control/"$SHORTNAME"_2_trimmed.fastq out="$RESULTS"/output_sortmerna/"$SHORTNAME"_mergedpaired.fastq overwrite=t
 
-
     echo "Filtering 16S/18S reads...." | tee /dev/fd/3
     echo "command line :" | tee /dev/fd/3
     echo "sortmerna --ref $SORTMERNA_DB/$SORTME_NAME.fasta,$SORTMERNA_DB/$SORTME_NAME \
@@ -264,7 +253,6 @@ else
 fi
 
 echo ">Filtering 16S/18S using sortmerna ends successfully on : $(date)" | tee /dev/fd/3
-
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
@@ -503,28 +491,9 @@ else
         scafstats="$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats.txt \
         32bit=t
 
-    #unzip fastq files if compressed as sortmerna takes uncompressed files only
-    for IDNAME in "$RESULTS"/quality_control/*.fastq*; do
-        FILE=($(basename ""${IDNAME[@]}""))
-        #echo $FILE
-        if [[ ${IDNAME[@]} != *.gz* ]]; then
-            #echo "$FILE is gzipped"
-            gzip -f $IDNAME
-    #    else
-    #        echo "$FILE is not gzipped"
-        fi
-    done
-
-    for IDNAME in "$RESULTS"/output_sortmerna/*.fastq*; do
-        FILE=($(basename ""${IDNAME[@]}""))
-        #echo $FILE
-        if [[ ${IDNAME[@]} != *.gz* ]]; then
-            #echo "$FILE is gzipped"
-            gzip -f $IDNAME
-    #    else
-    #        echo "$FILE is not gzipped"
-        fi
-    done
+    # Compress files to save space
+    gzip "$RESULTS"/quality_control/*.fastq
+    gzip "$RESULTS"/output_sortmerna/*.fastq
 
     vsearch --cluster_fast "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_SSU_sequences.fasta --centroids "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.fasta --id 0.97 --uc "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.tsv
 
