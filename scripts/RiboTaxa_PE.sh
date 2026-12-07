@@ -495,50 +495,107 @@ else
     gzip "$RESULTS"/quality_control/*.fastq
     gzip "$RESULTS"/output_sortmerna/*.fastq
 
-    vsearch --cluster_fast "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_SSU_sequences.fasta --centroids "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.fasta --id 0.97 --uc "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.tsv
+    # Clustering at 97% id of sequences from EMIRGE and MetaRib
+    vsearch --cluster_fast "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_SSU_sequences.fasta \
+        --centroids "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.fasta \
+        --id 0.97 \
+        --uc "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.tsv
 
-    awk '/^>/ {print($0)}; /^[^>]/ {print(toupper($0))}' "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.fasta > "$RESULTS"/SSU_sequences/"$SHORTNAME"_SSU_sequences.fasta
+    # Uppercase Centroids sequences
+    awk '/^>/ {print($0)}; /^[^>]/ {print(toupper($0))}' \
+        "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.fasta \
+        >"$RESULTS"/SSU_sequences/"$SHORTNAME"_SSU_sequences.fasta
 
-    cat "$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats.txt  | sed 1d | awk '{ print $1,$8 }' | sort -k1 | tr ' ' \\t > "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_scafstats.txt
-    cat "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.tsv |awk '!($1=="C"){print}'|awk '{ print $2,$9 }' |sort -k2 |awk '{ print $2,$1 }' > "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_clustered_SSU_sequences.tsv
-    join "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_scafstats.txt "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_clustered_SSU_sequences.tsv |tr  ' ' \\t > "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count.tsv
+    # Aim : TBC
+    sed 1d "$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats.txt \
+        | awk '{ print $1,$8 }' \
+        | sort -k1 \
+        | tr ' ' "\t" > "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_scafstats.txt
 
-    cat "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count.tsv | awk '{ print $3,$2 }' |sort -k1 |awk '{ sum[$1] += $2; count[$1] += 1 } END { for ( key in count ) { print key, count[key], sum[key] } }' |tr  ' ' \\t |sort -k1 -n > "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_byCluster.tsv
-    cat "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.tsv|awk '($1=="C"){print}'|awk '{ print $2,$9 }'|tr  ' ' \\t | sort -k1 -n > "$RESULTS"/SSU_sequences/"$SHORTNAME"_Cluster_refseq.tsv
-    join "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_byCluster.tsv "$RESULTS"/SSU_sequences/"$SHORTNAME"_Cluster_refseq.tsv  |awk '{ print $4,$1,$2,$3 }'|tr  ' ' \\t |sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_bySeq.tsv
+    # Aim : TBC
+    awk '!($1=="C"){print}' "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.tsv \
+        | awk '{ print $2,$9 }' \
+        | sort -k2 \
+        | awk '{ print $2,$1 }' \
+            >"$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_clustered_SSU_sequences.tsv
+
+    # Aim : TBC
+    join "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_scafstats.txt \
+        "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_clustered_SSU_sequences.tsv \
+        | tr ' ' "\t" > "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count.tsv
+
+    # Aim : TBC
+    awk '{ print $3,$2 }' "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count.tsv \
+        | sort -k1 \
+        | awk '{ sum[$1] += $2; count[$1] += 1 } END { for ( key in count ) { print key, count[key], sum[key] } }' \
+        | tr ' ' "\t" \
+        | sort -k1 -n > "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_byCluster.tsv
+
+    # Aim : TBC
+    awk '($1=="C"){print}' "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.tsv \
+        | awk '{ print $2,$9 }' \
+        | tr ' ' "\t" \
+        | sort -k1 -n > "$RESULTS"/SSU_sequences/"$SHORTNAME"_Cluster_refseq.tsv
+
+    # Aim : TBC
+    join "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_byCluster.tsv \
+        "$RESULTS"/SSU_sequences/"$SHORTNAME"_Cluster_refseq.tsv \
+        | awk '{ print $4,$1,$2,$3 }' \
+        | tr ' ' "\t" \
+        | sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_bySeq.tsv
 
 
-    cat "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_bySeq.tsv | awk '{ print $1 }' |sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_id.tsv
-    cat "$RESULTS"/SSU_sequences/"$SHORTNAME"_covstats.txt |sed 1d |awk '{ print $1,$3 }' |tr  ' ' \\t |sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_table.tsv
+    awk '{ print $1 }' "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_bySeq.tsv \
+        | sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_id.tsv
 
-    awk -F '\t' 'NR==FNR {id[$1]; next} $1 in id' "$RESULTS"/SSU_sequences/"$SHORTNAME"_id.tsv "$RESULTS"/SSU_sequences/"$SHORTNAME"_table.tsv | tr  ' ' \\t |sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_length_bySeq.tsv
-    join "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_bySeq.tsv "$RESULTS"/SSU_sequences/"$SHORTNAME"_length_bySeq.tsv |awk '{ print $1,$4,$5,$2,$3 }' | awk '{sub("0","1", $2)}1' | tr  ' ' \\t > "$RESULTS"/SSU_sequences/"$SHORTNAME"_readsCount_length.tsv
+    sed 1d "$RESULTS"/SSU_sequences/"$SHORTNAME"_covstats.txt \
+        | awk '{ print $1,$3 }' \
+        | tr ' ' "\t" \
+        | sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_table.tsv
+
+    awk -F '\t' 'NR==FNR {id[$1]; next} $1 in id' "$RESULTS"/SSU_sequences/"$SHORTNAME"_id.tsv "$RESULTS"/SSU_sequences/"$SHORTNAME"_table.tsv \
+        | tr ' ' "\t" \
+        | sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_length_bySeq.tsv
+
+    join "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_bySeq.tsv \
+        "$RESULTS"/SSU_sequences/"$SHORTNAME"_length_bySeq.tsv \
+        | awk '{ print $1,$4,$5,$2,$3 }' \
+        | awk '{sub("0","1", $2)}1' \
+        | tr ' ' "\t" > "$RESULTS"/SSU_sequences/"$SHORTNAME"_readsCount_length.tsv
 
     total=$(awk '{s+=$2}END{print s}' "$RESULTS"/SSU_sequences/"$SHORTNAME"_readsCount_length.tsv)
 
-    # Force the output with "." as decimal separator
+    # Force the output with dot (".") as decimal separator
     LC_NUMERIC=en_GB.UTF-8 awk -v total=$total '{ printf ("%s\t%s\t%.6f\n", $1, $2, ($2/total)*100)}' \
         "$RESULTS"/SSU_sequences/"$SHORTNAME"_readsCount_length.tsv \
-    | tr ' ' \\t \
-    |sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_RA_length.tsv
+        | tr ' ' \\t \
+        | sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_RA_length.tsv
 
-    join "$RESULTS"/SSU_sequences/"$SHORTNAME"_RA_length.tsv "$RESULTS"/SSU_sequences/"$SHORTNAME"_length_bySeq.tsv |awk '{ print $1,$4,$2,$3 }'|tr  ' ' \\t |sort -k1 |awk 'BEGIN{print "Seq_ID\tlength\treads_count\tRelative_abundance"}1' > "$RESULTS"/SSU_sequences/"$SHORTNAME"_Abundance.tsv
+    join "$RESULTS"/SSU_sequences/"$SHORTNAME"_RA_length.tsv \
+        "$RESULTS"/SSU_sequences/"$SHORTNAME"_length_bySeq.tsv \
+        | awk '{ print $1,$4,$2,$3 }' \
+        | tr ' ' "\t" \
+        | sort -k1 \
+        | awk 'BEGIN{print "Seq_ID\tlength\treads_count\tRelative_abundance"}1' \
+            > "$RESULTS"/SSU_sequences/"$SHORTNAME"_Abundance.tsv
 
-    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.tsv "$RESULTS"/SSU_sequences/Abundance_calc/
-    mv "$RESULTS"/SSU_sequences/Abundance_calc/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.tsv "$RESULTS"/SSU_sequences/Abundance_calc/"$SHORTNAME"_allclusters.tsv
-    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_readsCount_length.tsv "$RESULTS"/SSU_sequences/Abundance_calc/
-    mv "$RESULTS"/SSU_sequences/Abundance_calc/"$SHORTNAME"_readsCount_length.tsv "$RESULTS"/SSU_sequences/Abundance_calc/"$SHORTNAME"_RCountsLen_byCluster.tsv
-    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count.tsv "$RESULTS"/SSU_sequences/Abundance_calc/
-    mv "$RESULTS"/SSU_sequences/Abundance_calc/"$SHORTNAME"_reads_count.tsv "$RESULTS"/SSU_sequences/Abundance_calc/"$SHORTNAME"_Rcounts_allClusters.tsv
-    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats.txt "$RESULTS"/SSU_sequences/Abundance_calc/
-    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_covstats.txt "$RESULTS"/SSU_sequences/Abundance_calc/
+    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.tsv \
+        "$RESULTS"/SSU_sequences/Abundance_calc/"$SHORTNAME"_allclusters.tsv
+    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_readsCount_length.tsv \
+        "$RESULTS"/SSU_sequences/Abundance_calc/"$SHORTNAME"_RCountsLen_byCluster.tsv
+    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count.tsv \
+        "$RESULTS"/SSU_sequences/Abundance_calc/"$SHORTNAME"_Rcounts_allClusters.tsv
+    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats.txt \
+        "$RESULTS"/SSU_sequences/Abundance_calc/
+    mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_covstats.txt \
+        "$RESULTS"/SSU_sequences/Abundance_calc/
 
     #cleaning
-    rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_scafstats.txt 
+    rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_scafstats.txt
     rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_clustered_SSU_sequences.tsv
     rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_Cluster_refseq.tsv
     rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_byCluster.tsv
-    rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_table.tsv 
+    rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_table.tsv
     rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_id.tsv
     rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_bySeq.tsv
     rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_length_bySeq.tsv
