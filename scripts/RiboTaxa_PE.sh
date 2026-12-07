@@ -591,17 +591,17 @@ else
         "$RESULTS"/SSU_sequences/Abundance_calc/
 
     #cleaning
-    rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_scafstats.txt
-    rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_clustered_SSU_sequences.tsv
-    rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_Cluster_refseq.tsv
-    rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_byCluster.tsv
-    rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_table.tsv
-    rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_id.tsv
-    rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_bySeq.tsv
-    rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_length_bySeq.tsv
-    rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_RA_length.tsv
-    rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_SSU_sequences.fasta
-    rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.fasta
+    rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_scafstats.txt \
+        "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_clustered_SSU_sequences.tsv \
+        "$RESULTS"/SSU_sequences/"$SHORTNAME"_Cluster_refseq.tsv \
+        "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_byCluster.tsv \
+        "$RESULTS"/SSU_sequences/"$SHORTNAME"_table.tsv \
+        "$RESULTS"/SSU_sequences/"$SHORTNAME"_id.tsv \
+        "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_bySeq.tsv \
+        "$RESULTS"/SSU_sequences/"$SHORTNAME"_length_bySeq.tsv \
+        "$RESULTS"/SSU_sequences/"$SHORTNAME"_RA_length.tsv \
+        "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_SSU_sequences.fasta \
+        "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.fasta \
 
     rm -rf "$RESULTS"/SSU_sequences/ref
 
