@@ -553,10 +553,19 @@ else
         | tr ' ' "\t" \
         | sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_length_bySeq.tsv
 
+    # 13. Add centroid length in the table above:
+    # TSV ==> Centroid; nb reads; centroid length; clusterID; nb seq
+    # Fixed a MAJOR issue here : to remove lines with 0 reads, previous code
+    # did a substitution of "0" by "1". Side effect, this substitution also apply
+    # to centroids with positive numbers that contain at least one "0". The severity
+    # of the change depends on the position of the "0".
+    # Eg : - 170 --> 171 reads, not that important (eventhough not wanted)
+    #      - 220 687 --> 221 687, a bit more important (about +0.5%)
+    #      - 109 854 --> 119 854, much more important, about +10%!
     join "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_bySeq.tsv \
         "$RESULTS"/SSU_sequences/"$SHORTNAME"_length_bySeq.tsv \
         | awk '{ print $1,$4,$5,$2,$3 }' \
-        | awk '{sub("0","1", $2)}1' \
+        | awk '{if ($2 == 0) $2 += 1}1' \
         | tr ' ' "\t" > "$RESULTS"/SSU_sequences/"$SHORTNAME"_readsCount_length.tsv
 
     total=$(awk '{s+=$2}END{print s}' "$RESULTS"/SSU_sequences/"$SHORTNAME"_readsCount_length.tsv)
