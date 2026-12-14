@@ -1,6 +1,23 @@
 This is a fork to make the pipeline run on my working environment,
 **I will not provide support.**
 
+Important message :  
+I found a typo in the original pipeline that may have a substancial impact on the
+results, see _13. Add centroid length_ in `scripts/RiboTaxa_PE.sh`. 
+In this step, from my understanding of the script, the authors wanted to not have
+abundance of 0 reads. so they did string substitution of "0" by "1". Unfortunatelly
+, the substitution also apply **each time** the abundance number contains at
+least one "0"! The severity of that change depends on the position of the "0".
+For example,
+- 170 --> 171 reads, not that important (eventhough not wanted)
+- 220 687 --> 221 687, a bit more important (about +0.5%)
+- 109 854 --> 119 854, much more important, about +10%!
+
+My Fix is to **NOT MODIFY THE DATA**. I did test and no command raise error.  
+Eventhough not wanted, this result must be taken as is. Developpers must not
+take this decision, and more importantly, must not hide this info to the end user.
+It the latter want to correct zeroes by ones, it is his choice.
+
 <img align="right" src="docs/RiboaTaxa_Icon.png" width="200" alt="RiboTaxa logo"/>
 
 # RiboTaxa v1.5
