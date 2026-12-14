@@ -436,8 +436,9 @@ fi
 
 echo "Finalising reconstructed sequences..." | tee /dev/fd/3
 
-cat "$RESULTS"/SSU_sequences/output_emirge/"$SHORTNAME"_renamed_16S18S_recons.fasta "$RESULTS"/SSU_sequences/output_MetaRib/MetaRib_SSU.fasta |sed '/>/s/[ ].*//' > "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_SSU_sequences.fasta
-
+cat "$RESULTS"/SSU_sequences/output_emirge/"$SHORTNAME"_renamed_16S18S_recons.fasta \
+    "$RESULTS"/SSU_sequences/output_MetaRib/MetaRib_SSU.fasta \
+    | sed '/>/s/[ ].*//' >"$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_SSU_sequences.fasta
 
 echo ">Reconstructing 16S/18S sequences ends successfully on : $(date)" | tee /dev/fd/3
 
@@ -453,33 +454,31 @@ echo ">Relative abundance calculation starting on : $(date)" | tee /dev/fd/3
 echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" | tee /dev/fd/3
 echo "" | tee /dev/fd/3
 
-ABUNDANCE_FILE=""$RESULTS"/SSU_sequences/"$SHORTNAME"_Abundance.tsv"
+ABUNDANCE_FILE="$RESULTS"/SSU_sequences/"$SHORTNAME"_Abundance.tsv
 
-if [ -f "$ABUNDANCE_FILE" ];
-then
+if [[ -f "$ABUNDANCE_FILE" ]]; then
     echo "Abundance file : '${ABUNDANCE_FILE}' is present."
-
 else
 
-    mkdir -p ""$RESULTS"/SSU_sequences/{Abundance_calc,intermediate_files}"
+    # 1. Get coverage
+    mkdir "$RESULTS"/SSU_sequences/{Abundance_calc,intermediate_files}
 
     echo ">Calculating relative abundances of reconstructed sequences..." | tee /dev/fd/3
-
     echo "command line :" | tee /dev/fd/3
-    echo "bbmap.sh -Xmx${RAM}g in1=$RESULTS/quality_control/"$SHORTNAME"_1_trimmed.fastq \
-        in2=$RESULTS/quality_control/"$SHORTNAME"_2_trimmed.fastq \
-        ref="$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_SSU_sequences.fasta \
+    echo "bbmap.sh -Xmx${RAM}g in1=$RESULTS/quality_control/${SHORTNAME}_1_trimmed.fastq \
+        in2=$RESULTS/quality_control/${SHORTNAME}_2_trimmed.fastq \
+        ref=$RESULTS/SSU_sequences/${SHORTNAME}_emirge_metarib_SSU_sequences.fasta \
         path=$RESULTS/SSU_sequences/ \
-        covstats=$RESULTS/SSU_sequences/"$SHORTNAME"_covstats.txt \
+        covstats=$RESULTS/SSU_sequences/${SHORTNAME}covstats.txt \
         threads=$THREAD \
-        scafstats=$RESULTS/SSU_sequences/"$SHORTNAME"_scafstats.txt " | tee /dev/fd/3
+        scafstats=$RESULTS/SSU_sequences/${SHORTNAME}_scafstats.txt" | tee /dev/fd/3
 
-    bbmap.sh -Xmx${RAM}g in1="$RESULTS"/quality_control/"$SHORTNAME"_1_trimmed.fastq \
+    bbmap.sh -Xmx"$RAM"g in1="$RESULTS"/quality_control/"$SHORTNAME"_1_trimmed.fastq \
         in2="$RESULTS"/quality_control/"$SHORTNAME"_2_trimmed.fastq \
         ref="$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_SSU_sequences.fasta \
         path="$RESULTS"/SSU_sequences/ \
         covstats="$RESULTS"/SSU_sequences/"$SHORTNAME"_covstats.txt \
-        threads=$THREAD \
+        threads="$THREAD" \
         scafstats="$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats.txt \
         32bit=t
 
@@ -487,70 +486,68 @@ else
     gzip "$RESULTS"/quality_control/*.fastq
     gzip "$RESULTS"/output_sortmerna/*.fastq
 
-    # Clustering at 97% id of sequences from EMIRGE and MetaRib
+    # 2. Clustering at 97% identity of sequences from EMIRGE and MetaRib
     vsearch --cluster_fast "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_SSU_sequences.fasta \
         --centroids "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.fasta \
-        --id 0.97 --threads $THREAD \
+        --id 0.97 --threads "$THREAD" \
         --uc "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.tsv
 
     # GENERAL COMMENT : IMHO, all the steps bellow up to the moving/cleaning files
-    # would better be a Python script. Using Python dictionnaries and loop would
-    # make easier the count of reads per centroids etc. Moreover, the filenames
-    # are not easy to understand/follow.
+    # would better be a Python script. Using Python dictionnaries and loop is
+    # easier the count of reads per centroids etc. Moreover, the filenames are
+    # hard to understand/follow, there is not logic or logical progression.
 
-    # Uppercase Centroids sequences
+    # 3. Uppercase Centroids sequences
     awk '/^>/ {print($0)}; /^[^>]/ {print(toupper($0))}' \
         "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.fasta \
         >"$RESULTS"/SSU_sequences/"$SHORTNAME"_SSU_sequences.fasta
 
-    # Aim : TBC
+    # 4. Sequences and reads recruited
     sed 1d "$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats.txt \
-        | awk '{ print $1,$8 }' \
-        | sort -k1 \
-        | tr ' ' "\t" > "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_scafstats.txt
+        | awk '{OFS="\t"}{ print $1,$8 }' \
+        | sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_scafstats.txt
 
-    # Aim : TBC
+    # 5. SequenceID and clusterID
     awk '!($1=="C"){print}' "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.tsv \
-        | awk '{ print $2,$9 }' \
-        | sort -k2 \
-        | awk '{ print $2,$1 }' \
+        | sort -k9 \
+        | awk '{print $9,$2 }' \
             >"$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_clustered_SSU_sequences.tsv
 
-    # Aim : TBC
+    # 6. SequenceID; reads recruited on that sequence; clusterID
     join "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_scafstats.txt \
         "$RESULTS"/SSU_sequences/"$SHORTNAME"_sorted_emirge_metarib_clustered_SSU_sequences.tsv \
         | tr ' ' "\t" > "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count.tsv
 
-    # Aim : TBC
+    # 7. Sum read counts within a cluster, outfmt ==
+    #    ClusterId; nb seq in cluster; sum reads mapping on cluster sequences
     awk '{ print $3,$2 }' "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count.tsv \
-        | sort -k1 \
-        | awk '{ sum[$1] += $2; count[$1] += 1 } END { for ( key in count ) { print key, count[key], sum[key] } }' \
-        | tr ' ' "\t" \
-        | sort -k1 -n > "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_byCluster.tsv
+        | awk '{OFS="\t"} {sum[$1] += $2; count[$1] += 1} END {for (key in count) {print key, count[key], sum[key]}}' \
+        | sort -k1n > "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_byCluster.tsv
 
-    # Aim : TBC
+    # 8. ClusterID to centroid
     awk '($1=="C"){print}' "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.tsv \
-        | awk '{ print $2,$9 }' \
-        | tr ' ' "\t" \
-        | sort -k1 -n > "$RESULTS"/SSU_sequences/"$SHORTNAME"_Cluster_refseq.tsv
+        | awk '{OFS="\t"}{print $2,$9 }' \
+        | sort -k1n > "$RESULTS"/SSU_sequences/"$SHORTNAME"_Cluster_refseq.tsv
 
-    # Aim : TBC
+    # 9. Link all above: Centroid; ClusterID; Nb seq; Nb reads
     join "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_byCluster.tsv \
         "$RESULTS"/SSU_sequences/"$SHORTNAME"_Cluster_refseq.tsv \
-        | awk '{ print $4,$1,$2,$3 }' \
-        | tr ' ' "\t" \
+        | awk '{OFS="\t"}{print $4,$1,$2,$3 }' \
         | sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_bySeq.tsv
 
-    awk '{ print $1 }' "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_bySeq.tsv \
-        | sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_id.tsv
+    # 10. Centroid names
+    cut -f 1 "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_bySeq.tsv \
+        > "$RESULTS"/SSU_sequences/"$SHORTNAME"_id.tsv
 
+    # 11. Get length of all sequences
     sed 1d "$RESULTS"/SSU_sequences/"$SHORTNAME"_covstats.txt \
-        | awk '{ print $1,$3 }' \
-        | tr ' ' "\t" \
+        | awk '{OFS="\t"}{print $1,$3 }' \
         | sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_table.tsv
 
-    awk -F '\t' 'NR==FNR {id[$1]; next} $1 in id' "$RESULTS"/SSU_sequences/"$SHORTNAME"_id.tsv "$RESULTS"/SSU_sequences/"$SHORTNAME"_table.tsv \
-        | tr ' ' "\t" \
+    # 12. Get only the length for the centroids
+    awk -F '\t' 'NR==FNR {id[$1]; next} $1 in id' \
+            "$RESULTS"/SSU_sequences/"$SHORTNAME"_id.tsv \
+            "$RESULTS"/SSU_sequences/"$SHORTNAME"_table.tsv \
         | sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_length_bySeq.tsv
 
     # 13. Add centroid length in the table above:
@@ -562,28 +559,32 @@ else
     # Eg : - 170 --> 171 reads, not that important (eventhough not wanted)
     #      - 220 687 --> 221 687, a bit more important (about +0.5%)
     #      - 109 854 --> 119 854, much more important, about +10%!
+    # My Fix : DO NOT MODIFY THE DATA!
     join "$RESULTS"/SSU_sequences/"$SHORTNAME"_reads_count_bySeq.tsv \
         "$RESULTS"/SSU_sequences/"$SHORTNAME"_length_bySeq.tsv \
-        | awk '{ print $1,$4,$5,$2,$3 }' \
-        | awk '{if ($2 == 0) $2 += 1}1' \
-        | tr ' ' "\t" > "$RESULTS"/SSU_sequences/"$SHORTNAME"_readsCount_length.tsv
+        | awk '{OFS="\t"}{print $1,$4,$5,$2,$3 }' \
+        > "$RESULTS"/SSU_sequences/"$SHORTNAME"_readsCount_length.tsv
 
+    # 14. Compute relative abundance, in number of reads.
+    # Produce a TSV file: Centroid ID; nb read; Read Abundance
+    # Catch case where number of read is 0!
     total=$(awk '{s+=$2}END{print s}' "$RESULTS"/SSU_sequences/"$SHORTNAME"_readsCount_length.tsv)
 
     # Force the output with dot (".") as decimal separator
-    LC_NUMERIC=en_GB.UTF-8 awk -v total=$total '{ printf ("%s\t%s\t%.6f\n", $1, $2, ($2/total)*100)}' \
-        "$RESULTS"/SSU_sequences/"$SHORTNAME"_readsCount_length.tsv \
-        | tr ' ' \\t \
-        | sort -k1 > "$RESULTS"/SSU_sequences/"$SHORTNAME"_RA_length.tsv
+    LC_NUMERIC=en_GB.UTF-8 awk -v total="$total" \
+        '{OFS="\t"}{print $1, $2, ($2 == 0 ? 0 : 100 * $2 / total)}' \
+            "$RESULTS"/SSU_sequences/"$SHORTNAME"_readsCount_length.tsv \
+        | sort -k1 >"$RESULTS"/SSU_sequences/"$SHORTNAME"_RA_length.tsv
 
+    # 15. Final TSV table: Centroid; length; nb of read; rel. abd in sample
     join "$RESULTS"/SSU_sequences/"$SHORTNAME"_RA_length.tsv \
         "$RESULTS"/SSU_sequences/"$SHORTNAME"_length_bySeq.tsv \
-        | awk '{ print $1,$4,$2,$3 }' \
-        | tr ' ' "\t" \
+        | awk '{OFS="\t"}{ print $1,$4,$2,$3 }' \
         | sort -k1 \
         | awk 'BEGIN{print "Seq_ID\tlength\treads_count\tRelative_abundance"}1' \
             > "$RESULTS"/SSU_sequences/"$SHORTNAME"_Abundance.tsv
 
+# 16. Save results
     mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_emirge_metarib_clustered_SSU_sequences.tsv \
         "$RESULTS"/SSU_sequences/Abundance_calc/"$SHORTNAME"_allclusters.tsv
     mv "$RESULTS"/SSU_sequences/"$SHORTNAME"_readsCount_length.tsv \
