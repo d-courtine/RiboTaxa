@@ -31,7 +31,6 @@ echo ""
 CONFIG=$1
 
 SHORTNAME=$2
-#SHORTNAME=$(basename ""${NAME[@]}"" | sed 's/_R1.'$FORMAT'//')
 echo "SHORTNAME = " >&2
 printf '%s\n' "$SHORTNAME" >&2
 
@@ -39,21 +38,13 @@ RiboTaxa_DIR=$(awk '/^RiboTaxa_DIR/{print $3}' "${CONFIG}")
 
 #Set up database directory
 SKLEARN_DB=$(awk '/^SKLEARN_DB/{print $3}' "${CONFIG}")
-#echo "Sklearn Database = $SKLEARN_DB" | tee /dev/fd/3
-
-#DIR=$(awk '/^OUTPUT/{print $3}' "${CONFIG}")
-#mkdir -p "$DIR/data"
-#export TMPDIR="$DIR/data"
-
-#echo $TMPDIR | tee /dev/fd/3
 
 #set up output directory
 OUTPUT=$(awk '/^OUTPUT/{print $3}' "${CONFIG}")
-#mkdir -p "$OUTPUT/Taxonomy"
 
 RESULTS="$OUTPUT/$SHORTNAME"
 TMPDIR="$RESULTS/data"
-mkdir -p "$RESULTS/Taxonomy" $TMPDIR
+mkdir "$RESULTS/Taxonomy" $TMPDIR
 
 THREAD=$(awk '/^THREAD/{print $3}' "${CONFIG}")
 #echo "Number of threads used = $THREAD" | tee /dev/fd/3
@@ -87,8 +78,8 @@ else
     echo "command line :" | tee /dev/fd/3
     echo "qiime feature-classifier classify-sklearn \
   --i-classifier $SKLEARN_DB \
-  --i-reads $RESULTS/Taxonomy/"$SHORTNAME"_SSU_sequences_qiime2.qza  \
-  --o-classification $RESULTS/Taxonomy/"$SHORTNAME"_renamed_16S18S_recons_qiime2_taxonomy \
+  --i-reads $RESULTS/Taxonomy/${SHORTNAME}_SSU_sequences_qiime2.qza  \
+  --o-classification $RESULTS/Taxonomy/${SHORTNAME}_renamed_16S18S_recons_qiime2_taxonomy \
   --p-n-jobs $THREAD \
   --p-confidence $CONFIDENCE \
   --p-reads-per-batch $BATCH \
@@ -96,90 +87,88 @@ else
   --p-read-orientation same" | tee /dev/fd/3
 
     qiime feature-classifier classify-sklearn \
-        --i-classifier $SKLEARN_DB \
+        --i-classifier "$SKLEARN_DB" \
         --i-reads "$RESULTS"/Taxonomy/"$SHORTNAME"_SSU_sequences_qiime2.qza \
         --o-classification "$RESULTS"/Taxonomy/"$SHORTNAME"_renamed_16S18S_recons_qiime2_taxonomy \
-        --p-n-jobs $THREAD \
-        --p-confidence $CONFIDENCE \
-        --p-reads-per-batch $BATCH \
+        --p-n-jobs "$THREAD" \
+        --p-confidence "$CONFIDENCE" \
+        --p-reads-per-batch "$BATCH" \
         --verbose \
         --p-read-orientation same
 
-    rm -rf taxonomy.tsv
+    # Start to merge taxonomy and abundance info
+    if [[ -f taxonomy.tsv ]]; then
+        rm taxonomy.tsv
+    fi
+    # Extract taxonomy table from Qiime2 results archive
+    unzip -j "$RESULTS"/Taxonomy/"$SHORTNAME"_renamed_16S18S_recons_qiime2_taxonomy.qza \
+        '*/*/*taxonomy.tsv'
+    mv taxonomy.tsv "$RESULTS"/Taxonomy/"$SHORTNAME"_taxonomy.tsv
+    chmod 644 "$RESULTS"/Taxonomy/"$SHORTNAME"_taxonomy.tsv
 
-    #handling taxonomy table from qiime2
-    for zipfile in "$RESULTS"/Taxonomy/"$SHORTNAME"_renamed_16S18S_recons_qiime2_taxonomy.qza; do
-        unzip -j "$zipfile" '*/*/*.tsv'
-        mv taxonomy.tsv "$SHORTNAME"_taxonomy.tsv
-    done
-
-    mv "$SHORTNAME"_taxonomy.tsv "$RESULTS"/Taxonomy/"$SHORTNAME"_taxonomy.tsv
-
-    if [[ ${SKLEARN_DB[@]} == *GTDB* ]]; then
+    if [[ ${SKLEARN_DB[@]} =~ "GTDB" ]]; then
         #echo "$FILE is gzipped"
         cat "$RESULTS"/Taxonomy/"$SHORTNAME"_taxonomy.tsv | sed 1d | sort -k1 | tr ' ' '_' | awk '{ print $1,$2 }' | tr ' ' \\t >"$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_taxonomy.tsv
     else
-        cat "$RESULTS"/Taxonomy/"$SHORTNAME"_taxonomy.tsv | sed 1d | sort -k1 | tr -d ' ' | awk '{ print $1,$2 }' | tr ' ' \\t >"$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_taxonomy.tsv
+        sed 1d "$RESULTS"/Taxonomy/"$SHORTNAME"_taxonomy.tsv \
+        | sort -k1 \
+        | tr -d ' ' \
+        | awk '{OFS="\t"}{ print $1,$2 }' \
+            >"$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_taxonomy.tsv
     fi
 
-    #cat "$RESULTS"/Taxonomy/"$SHORTNAME"_taxonomy.tsv | sed 1d |sort -k1 | tr ' ' ';' | awk '{ print $1,$2 }'| tr ' ' \\t  > "$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_taxonomy.tsv
-    cat "$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_taxonomy.tsv | tr ';' \\t | sed 's/\t\+/\t/g;s/^\t//' >"$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_tab_taxonomy.tsv
-    rm "$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_taxonomy.tsv
-    awk -v c=8 'BEGIN{FS=OFS="\t"} {for(i=NF+1; i<=c; i++) $i="\t"} 1' "$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_tab_taxonomy.tsv >"$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_taxonomy.tsv
+    # Replace ";" by tabs and clean multi-tab
+    tr ';' \\t < "$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_taxonomy.tsv \
+        | sed 's/\t\+/\t/g;s/^\t//' \
+            >"$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_tab_taxonomy.tsv
 
-    cat "$RESULTS"/Taxonomy/"$SHORTNAME"_taxonomy.tsv | sed 1d | sort -k1 | tr ' ' ';' | awk '{ print $1,$3 }' >"$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_confidence.tsv
+    # WTF ? Ah ok... extra tabs were prunned before, but we need taxonomy as 8 fields.
+    # This awk command make sure of that.
+    # A F**king simple Python script would have outperformed this...
+    awk -v c=8 'BEGIN{FS=OFS="\t"} {for(i=NF+1; i<=c; i++) $i="\t"} 1' \
+        "$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_tab_taxonomy.tsv \
+        >"$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_taxonomy.tsv
 
-    join "$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_confidence.tsv "$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_taxonomy.tsv | sort -k1 | tr ' ' \\t >"$RESULTS"/Taxonomy/"$SHORTNAME"_renamed_16S18S_recons_qiime2_taxonomy.tsv
-    rm "$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_taxonomy.tsv
-    rm "$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_confidence.tsv
-    rm "$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_tab_taxonomy.tsv
+    # Extract confidence
+    sed 1d "$RESULTS"/Taxonomy/"$SHORTNAME"_taxonomy.tsv \
+        | awk '{OFS="\t"}{print $1,$3 }' \
+        | sort -k1 >"$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_confidence.tsv
 
-    cat "$RESULTS"/SSU_sequences/"$SHORTNAME"_Abundance.tsv | sed 1d | sort -k1 | tr ' ' \\t >"$RESULTS"/Taxonomy/"$SHORTNAME"_abundance.tsv
+    # Merge both intermediate tables
+    join "$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_confidence.tsv \
+        "$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_taxonomy.tsv \
+        | tr ' ' \\t \
+            >"$RESULTS"/Taxonomy/"$SHORTNAME"_renamed_16S18S_recons_qiime2_taxonomy.tsv
 
-    join "$RESULTS"/Taxonomy/"$SHORTNAME"_abundance.tsv "$RESULTS"/Taxonomy/"$SHORTNAME"_renamed_16S18S_recons_qiime2_taxonomy.tsv | tr ' ' \\t | awk -v c=12 'BEGIN{FS=OFS="\t"} {for(i=NF+1; i<=c; i++) $i="\t"} 1' | awk '{ print $1,$6,$7,$8,$9,$10,$11,$12,$5,$2,$3,$4}' | awk 'BEGIN{print "ID\tDomain\tPhylum\tClass\tOrder\tFamily\tGenus\tSpecies\tConfidence\tLength\tAssigned_reads\tRelative_abundance "}1' | tr ' ' \\t >"$RESULTS"/Taxonomy/"$SHORTNAME"_SSU_taxonomy_abundance.tsv
+    rm "$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_taxonomy.tsv \
+        "$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_confidence.tsv \
+        "$RESULTS"/Taxonomy/"$SHORTNAME"_sorted_tab_taxonomy.tsv
 
-    #cat "$RESULTS"/Taxonomy/taxonomy.tsv | sed 1d |sort -k1| tr ';' \\t > "$RESULTS"/Taxonomy/"$SHORTNAME"_renamed_16S18S_recons_qiime2_taxonomy.tsv
+    # Get the Abundance value
+    sed 1d "$RESULTS"/SSU_sequences/"$SHORTNAME"_Abundance.tsv \
+        | sort -k1 >"$RESULTS"/Taxonomy/"$SHORTNAME"_abundance.tsv
 
-    #cat "$RESULTS"/SSU_sequences/"$SHORTNAME"_Abundance.tsv | sed 1d |sort -k1| tr ' ' \\t > "$RESULTS"/Taxonomy/abundance.tsv
-
-    #handling length of reconstructed sequences
-    #cat "$RESULTS"/SSU_sequences/"$SHORTNAME"_covstats.txt| sed 1d | awk '{ print $1,$3 }' |sort -k1 -k2 | tr ' ' \\t > "$RESULTS"/SSU_sequences/"$SHORTNAME"_covstats_readlength.tsv
-
-    #handling relative abundance table from bbmap
-    #cat "$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats.txt | sed 1d | awk '{ print $1,$8 }' | sort -k1 -k2 | tr ' ' \\t > "$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats_readsCount.tsv
-
-    #cat "$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats_readsCount.tsv | tr ' ' \\t > "$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats_readsCount1.tsv
-
-    #total=$(awk '{s+=$2}END{print s}' "$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats_readsCount.tsv)
-
-    #awk -v total=$total '{ printf ("%s\t%s\t%.6f\n", $1, $2, ($2/total)*100)}' "$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats_readsCount.tsv > "$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats_RA.tsv
-
-    #join "$RESULTS"/SSU_sequences/"$SHORTNAME"_covstats_readlength.tsv "$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats_RA.tsv |tr  ' ' \\t > "$RESULTS"/Taxonomy/"$SHORTNAME"_SSU_length_abundance.tsv
-
-    #join "$RESULTS"/Taxonomy/"$SHORTNAME"_renamed_16S18S_recons_qiime2_taxonomy.tsv "$RESULTS"/Taxonomy/abundance.tsv |tr  ' ' \\t |awk '!($11==0){print}'|awk 'BEGIN{print "ID\tDomain\tPhylum\tClass\tOrder\tFamily\tGenus\tSpecies\tConfidence\tLength\tAssigned_reads\tRelative_abundance "}1' > "$RESULTS"/Taxonomy/"$SHORTNAME"_SSU_taxonomy_abundance.tsv
-
-    #cat "$RESULTS"/Taxonomy/"$SHORTNAME"_SSU_taxonomy_abundance.tsv | awk '!($11==0){print}' > "$RESULTS"/Taxonomy/"$SHORTNAME"_filtered_SSU_taxonomy_abundance.tsv
+    # Join taxonomy and abundance
+    join "$RESULTS"/Taxonomy/"$SHORTNAME"_abundance.tsv \
+        "$RESULTS"/Taxonomy/"$SHORTNAME"_renamed_16S18S_recons_qiime2_taxonomy.tsv \
+        | awk -v c=12 'BEGIN{FS=OFS="\t"} {for(i=NF+1; i<=c; i++) $i="\t"} 1' \
+        | awk '{OFS="\t"}{print $1,$6,$7,$8,$9,$10,$11,$12,$5,$2,$3,$4}' \
+        | awk 'BEGIN{OFS="\t"; print "ID\tDomain\tPhylum\tClass\tOrder\tFamily\tGenus\tSpecies\tConfidence\tLength\tAssigned_reads\tRelative_abundance "}1' \
+            >"$RESULTS"/Taxonomy/"$SHORTNAME"_SSU_taxonomy_abundance.tsv
 
     #cleaning
-    #rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats_readsCount.tsv
-    #rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats_readsCount1.tsv
-    #rm "$RESULTS"/Taxonomy/"$SHORTNAME"_SSU_taxonomy_abundance_renamed.tsv
-    #rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_covstats_readlength.tsv
-    #rm "$RESULTS"/SSU_sequences/"$SHORTNAME"_scafstats_RA.tsv
-    #rm "$RESULTS"/Taxonomy/"$SHORTNAME"_SSU_length_abundance.tsv
-    rm "$RESULTS"/Taxonomy/"$SHORTNAME"_renamed_16S18S_recons_qiime2_taxonomy.tsv
-    rm "$RESULTS"/Taxonomy/"$SHORTNAME"_taxonomy.tsv
-    rm "$RESULTS"/Taxonomy/"$SHORTNAME"_SSU_sequences_qiime2.qza
-    rm "$RESULTS"/Taxonomy/"$SHORTNAME"_abundance.tsv
-
-    rm -rf "$RESULTS"/data
+    rm "$RESULTS"/Taxonomy/"$SHORTNAME"_renamed_16S18S_recons_qiime2_taxonomy.tsv \
+        "$RESULTS"/Taxonomy/"$SHORTNAME"_taxonomy.tsv \
+        "$RESULTS"/Taxonomy/"$SHORTNAME"_SSU_sequences_qiime2.qza \
+        "$RESULTS"/Taxonomy/"$SHORTNAME"_abundance.tsv
+    rm -r "$RESULTS"/data
 
 fi
 
 echo "Finalising abundance table..." | tee /dev/fd/3
 
 # WTF...
-cp $RiboTaxa_DIR/scripts/PostRiboTaxa.R "$RESULTS"/Taxonomy
+cp "$RiboTaxa_DIR"/scripts/PostRiboTaxa.R "$RESULTS"/Taxonomy
 
 cd "$RESULTS"/Taxonomy
 
