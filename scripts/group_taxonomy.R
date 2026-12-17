@@ -1,7 +1,5 @@
 #!/usr/bin/env Rscript
 
-#!/usr/bin/env Rscript
-
 ###########################################################################
 
 # Post-RiboTaxa
@@ -12,7 +10,6 @@
 args <- commandArgs() # get arguments
 PATH <- as.character(args[6])
 OUTPUT <- as.character(args[7])
-setwd(PATH)
 
 #load library
 library(plyr)
@@ -32,7 +29,7 @@ Family_abundance <- data.frame(Family=character(),Abundance=numeric(), Study=cha
 #   ERR1776143,Control
 #   ERR1776148,CD
 #   ERR1776156,CD
-df=read.csv(file='sample.csv', header = FALSE)
+df=read.csv(file=paste0(PATH, "/sample.csv"), header = FALSE)
 df$V1 <- as.character(df$V1)
 df$V2 <- as.character(df$V2)
 
@@ -44,15 +41,16 @@ j=1
 for (filename in a[[1]]) {
   file_name <- a[[1]][[i]]
   study <- b[[1]][[j]]
-  file <- read.table(file = paste0(file_name,"_SSU_taxonomy_abundance.tsv"), sep = '\t', header=TRUE, fill=TRUE)
+  file <- read.table(file = paste0(PATH, "/", file_name,"_SSU_taxonomy_abundance.tsv"),
+    sep = '\t', header=TRUE, fill=TRUE)
   file$X <- NULL
   file1 <- arrange(file,Species,Genus) #arrange by species and genus
   no_vertebrate_file <- file1 %>% 
     filter(!str_detect(Phylum, 'Vertebrata')) #discard all vertebrate
   no_vertebrate_file <- as_tibble(no_vertebrate_file)
   no_vertebrate_file[12] <- apply(no_vertebrate_file[,12],2,function(x){x/sum(x)*100}) #recalculate relative abundance
-  
-  
+
+  # Drop the number before the sequence ID
   no_vertebrate_file <- no_vertebrate_file %>% 
     mutate(ID = str_replace(ID, "^[0-9|]+", ""))
   
@@ -254,45 +252,44 @@ Genus_abundance$Genus <- str_replace_all(Genus_abundance$Genus, "g__", "")
 Species_abundance$Species <- str_replace_all(Species_abundance$Species, "s__", "")
 Family_abundance$Family <- str_replace_all(Family_abundance$Family, "f__", "")
 
-setwd(OUTPUT)
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # Convert long table to wide table 
 # row represent microorganism
 # column represent sample
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-#convert long table to wide table for whole Taxonomy
-#long_taxo <- read.table(file = 'ComID_Taxonomy_abundance.csv', sep = ',', header = TRUE)
+# Whole Taxonomy
 long_taxo <- arrange(ComID_abundance,Study) #arrange by study
 wide_table <- reshape(long_taxo, idvar = c("Study","Sample"), timevar = c("Taxonomy"), direction = "wide") 
 colnames(wide_table) = gsub("Abundance.", "", colnames(wide_table))
 wide_table <- as.data.frame(t(wide_table),stringsAsFactors=FALSE)
 wide_table[is.na(wide_table)] <- 0
-write.table(wide_table,"Complete_Taxonomy_abundance.csv", row.names = TRUE, col.names = FALSE, sep = "\t")
+write.table(wide_table, paste0(OUTPUT, "/", "Complete_Taxonomy_abundance.csv"),
+  row.names = TRUE, col.names = FALSE, sep = "\t")
 
-#convert long table to wide table for genus
-#long_taxo <- read.table(file = 'Family_Taxonomy_abundance.csv', sep = ',', header = TRUE)
+# Family
 long_taxo <- arrange(Family_abundance,Study) #arrange by study
 wide_table <- reshape(long_taxo, idvar = c("Study","Sample"), timevar = c("Family"), direction = "wide") 
 colnames(wide_table) = gsub("Abundance.", "", colnames(wide_table))
 wide_table <- as.data.frame(t(wide_table),stringsAsFactors=FALSE)
 wide_table[is.na(wide_table)] <- 0
-write.table(wide_table,"Family_Taxonomy_abundance.csv", row.names = TRUE, col.names = FALSE, sep = "\t")
+write.table(wide_table, paste0(OUTPUT, "/", "Family_Taxonomy_abundance.csv"),
+  row.names = TRUE, col.names = FALSE, sep = "\t")
 
-#convert long table to wide table for genus
-#long_taxo <- read.table(file = 'Genus_Taxonomy_abundance.csv', sep = ',', header = TRUE)
+# Genus
 long_taxo <- arrange(Genus_abundance,Study) #arrange by study
 wide_table <- reshape(long_taxo, idvar = c("Study","Sample"), timevar = c("Genus"), direction = "wide") 
 colnames(wide_table) = gsub("Abundance.", "", colnames(wide_table))
 wide_table <- as.data.frame(t(wide_table),stringsAsFactors=FALSE)
 wide_table[is.na(wide_table)] <- 0
-write.table(wide_table,"Genus_Taxonomy_abundance.csv", row.names = TRUE, col.names = FALSE, sep = "\t")
+write.table(wide_table, paste0(OUTPUT, "/", "Genus_Taxonomy_abundance.csv"),
+  row.names = TRUE, col.names = FALSE, sep = "\t")
 
-#convert long table to wide table for Species
-#long_taxo <- read.table(file = 'Species_Taxonomy_abundance.csv', sep = ',', header = TRUE)
+# Species
 long_taxo <- arrange(Species_abundance,Study) #arrange by study
 wide_table <- reshape(long_taxo, idvar = c("Study","Sample"), timevar = c("Species"), direction = "wide") 
 colnames(wide_table) = gsub("Abundance.", "", colnames(wide_table))
 wide_table <- as.data.frame(t(wide_table),stringsAsFactors=FALSE)
 wide_table[is.na(wide_table)] <- 0
-write.table(wide_table,"Species_Taxonomy_abundance.csv", row.names = TRUE, col.names = FALSE, sep = "\t")
+write.table(wide_table, paste0(OUTPUT, "/", "Species_Taxonomy_abundance.csv"),
+  row.names = TRUE, col.names = FALSE, sep = "\t")
